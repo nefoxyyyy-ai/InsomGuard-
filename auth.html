@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Регистрация' if tab == 'register' else 'Вход' }}: InsomGuard{% endblock %}
+{% block content %}
+<section class="auth">
+  <div class="auth-aside">
+    <h1>Один аккаунт для всех ваших серверов</h1>
+    <p class="lead">Войдите, подключите Discord и добавляйте бота на нужные серверы в один клик.</p>
+  </div>
+
+  <div class="auth-card" data-auth>
+    <div class="tabs" role="tablist" aria-label="Вход или регистрация">
+      <a role="tab" id="tab-login" href="{{ url_for('login') }}" data-tab="login"
+         aria-controls="form-login" aria-selected="{{ 'true' if tab == 'login' else 'false' }}">Вход</a>
+      <a role="tab" id="tab-register" href="{{ url_for('register') }}" data-tab="register"
+         aria-controls="form-register" aria-selected="{{ 'true' if tab == 'register' else 'false' }}">Регистрация</a>
+    </div>
+
+    {% if errors %}
+      <ul class="errors" role="alert">
+        {% for e in errors %}<li>{{ e }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+
+    <form id="form-login" class="form" method="post" action="{{ url_for('login_post') }}"
+          role="tabpanel" aria-labelledby="tab-login" {{ '' if tab == 'login' else 'hidden' }}>
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="l-ident">Логин или почта</label>
+      <input id="l-ident" name="ident" type="text" autocomplete="username" required maxlength="255"
+             value="{{ values.ident or '' }}">
+
+      <label for="l-pass">Пароль</label>
+      <div class="pass">
+        <input id="l-pass" name="password" type="password" autocomplete="current-password" required maxlength="128">
+        <button type="button" class="pass-toggle" data-toggle="l-pass" aria-label="Показать пароль">Показать</button>
+      </div>
+
+      <button class="btn btn-block" type="submit">Войти</button>
+      <p class="small muted">Нет аккаунта? <a href="{{ url_for('register') }}" data-tab-link="register">Зарегистрироваться</a></p>
+    </form>
+
+    <form id="form-register" class="form" method="post" action="{{ url_for('register_post') }}"
+          role="tabpanel" aria-labelledby="tab-register" {{ '' if tab == 'register' else 'hidden' }}>
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+      <label for="r-login">Логин</label>
+      <input id="r-login" name="login" type="text" autocomplete="username" required
+             minlength="3" maxlength="32" pattern="[A-Za-z0-9_.\-]{3,32}"
+             title="От 3 до 32 символов: латиница, цифры, _ . -" value="{{ values.login or '' }}">
+
+      <label for="r-email">Почта</label>
+      <input id="r-email" name="email" type="email" autocomplete="email" required maxlength="320"
+             value="{{ values.email or '' }}">
+
+      <label for="r-pass">Пароль</label>
+      <div class="pass">
+        <input id="r-pass" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+        <button type="button" class="pass-toggle" data-toggle="r-pass" aria-label="Показать пароль">Показать</button>
+      </div>
+      <p class="hint">Не короче 8 символов.</p>
+
+      <label for="r-pass2">Повторите пароль</label>
+      <div class="pass">
+        <input id="r-pass2" name="password2" type="password" autocomplete="new-password" required minlength="8" maxlength="128">
+        <button type="button" class="pass-toggle" data-toggle="r-pass2" aria-label="Показать пароль">Показать</button>
+      </div>
+
+      <button class="btn btn-block" type="submit">Создать аккаунт</button>
+      <p class="small muted">Уже есть аккаунт? <a href="{{ url_for('login') }}" data-tab-link="login">Войти</a></p>
+    </form>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Личный кабинет: InsomGuard{% endblock %}
+{% block content %}
+<section class="dash">
+  <div class="dash-head">
+    <div>
+      <h1>Ваши серверы</h1>
+      <p class="muted">Вы вошли как <strong>{{ user['login'] }}</strong>.</p>
+    </div>
+
+    {% if user['discord_id'] %}
+      <div class="dc-account">
+        {% if avatar %}<img class="dc-ava" src="{{ avatar }}" alt="" width="40" height="40">
+        {% else %}<span class="dc-ava dc-ava-empty" aria-hidden="true">{{ user['discord_name']|initials }}</span>{% endif %}
+        <div>
+          <p class="dc-name">{{ user['discord_name'] }}</p>
+          <p class="small muted">Список обновлён {{ updated }}</p>
+        </div>
+        <div class="dc-actions">
+          <a class="btn btn-ghost btn-sm" href="{{ url_for('discord_login', silent=1) }}">Обновить список</a>
+          <form method="post" action="{{ url_for('discord_unlink') }}">
+            <input type="hidden" name="csrf" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Отвязать</button>
+          </form>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if not user['discord_id'] %}
+    <div class="connect">
+      <h2>Подключите Discord, чтобы увидеть свои серверы</h2>
+      <p>Сайт попросит у Discord только ваш профиль и список серверов. Пароль от Discord сайт не увидит, а добавить бота можно будет на любой сервер, где вы управляете.</p>
+      {% if oauth_ready %}
+        <p><a class="btn btn-lg" href="{{ url_for('discord_login') }}">Подключить Discord</a></p>
+      {% else %}
+        <p class="notice">Подключение Discord пока не настроено: администратору сайта нужно указать DISCORD_CLIENT_ID и DISCORD_CLIENT_SECRET в файле .env.</p>
+      {% endif %}
+    </div>
+
+  {% elif not guilds %}
+    <div class="connect">
+      <h2>На вашем Discord-аккаунте пока нет серверов</h2>
+      <p>Создайте сервер или вступите в него в Discord, затем нажмите «Обновить список».</p>
+    </div>
+
+  {% else %}
+    {% if not bot_status_known %}
+      <p class="notice">Не удалось проверить, на каких серверах бот уже есть, поэтому кнопка добавления доступна везде, где у вас есть права.</p>
+    {% endif %}
+
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Фильтр серверов">
+        <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">Все серверы <span>{{ counts.all }}</span></button>
+        {% if bot_status_known %}
+          <button type="button" class="seg-btn" data-filter="bot" aria-pressed="false">С ботом <span>{{ counts.bot }}</span></button>
+          <button type="button" class="seg-btn" data-filter="nobot" aria-pressed="false">Без бота <span>{{ counts.nobot }}</span></button>
+        {% endif %}
+      </div>
+      <label class="search">
+        <span class="sr">Поиск по названию</span>
+        <input type="search" id="srv-search" placeholder="Найти сервер" autocomplete="off">
+      </label>
+    </div>
+
+    <div class="grid" id="srv-grid">
+      {% for s in guilds %}
+        <article class="srv" data-name="{{ s.name|lower }}" data-bot="{{ '1' if s.has_bot else '0' }}">
+          <div class="srv-head">
+            {% if s.icon_url %}<img class="srv-icon" src="{{ s.icon_url }}" alt="" width="52" height="52" loading="lazy">
+            {% else %}<span class="srv-icon srv-icon-empty" aria-hidden="true">{{ s.name|initials }}</span>{% endif %}
+            <div class="srv-title">
+              <h3>{{ s.name }}</h3>
+              <p class="small muted">
+                {% if s.owner %}Вы владелец{% elif s.can_manage %}Вы управляете сервером{% else %}Нет права «Управление сервером»{% endif %}
+              </p>
+            </div>
+          </div>
+
+          {% if s.has_bot %}
+            <p class="chip chip-ok">Бот уже на сервере</p>
+            <span class="btn btn-block is-disabled" aria-disabled="true">Бот добавлен</span>
+          {% elif s.can_manage and s.invite %}
+            {% if bot_status_known %}<p class="chip">Бота ещё нет</p>{% endif %}
+            <a class="btn btn-block" href="{{ s.invite }}">Добавить бота</a>
+          {% else %}
+            {% if bot_status_known %}<p class="chip">Бота ещё нет</p>{% endif %}
+            <span class="btn btn-block is-disabled" aria-disabled="true">Добавить бота</span>
+            <p class="hint">{% if s.can_manage %}Ссылка добавления не настроена: нужен DISCORD_CLIENT_ID.{% else %}Попросите владельца добавить бота или выдать вам право «Управление сервером».{% endif %}</p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+    <p class="empty" id="srv-empty" hidden>Ничего не найдено. Попробуйте другое название или фильтр.</p>
+  {% endif %}
+</section>
+{% endblock %}

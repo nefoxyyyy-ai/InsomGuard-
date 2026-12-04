@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}Ошибка {{ code }}: InsomGuard{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>{{ code }}</h1>
+  <p class="lead">{{ text }}</p>
+  <p><a class="btn" href="{{ url_for('index') }}">На главную</a></p>
+</section>
+{% endblock %}
